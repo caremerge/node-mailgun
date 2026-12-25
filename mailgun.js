@@ -46,6 +46,25 @@ var xre = function() {
   };
 }();
 
+// Escapes a value for use as XML element text.  Characters that XML 1.0
+// cannot represent at all (most control characters, lone surrogates) are
+// refused rather than silently dropped.
+var INVALID_XML_CHARS = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
+var XML_ENTITIES = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+  '\r': '&#13;'
+};
+var escapeXml = function(name, value) {
+  value = String(value);
+  if (INVALID_XML_CHARS.test(value))
+    throw new Error(name + ' contains characters that cannot be sent as XML');
+  return value.replace(/[&<>"'\r]/g, function(c) { return XML_ENTITIES[c]; });
+};
+
 // This class is used to tie functionality to an API key, rather than
 // using a global initialization function that forces people to use
 // only one API key per application.
@@ -223,8 +242,8 @@ Mailgun.prototype.createRoute = function(pattern, destination, callback) {
   // Create the HTTP POST data.
   var data = '' +
   '<route>' +
-    '<pattern>' + pattern + '</pattern>' +
-    '<destination>' + destination + '</destination>' +
+    '<pattern>' + escapeXml('pattern', pattern) + '</pattern>' +
+    '<destination>' + escapeXml('destination', destination) + '</destination>' +
   '</route>';
 
   // Prep the request.
