@@ -46,6 +46,15 @@ var xre = function() {
   };
 }();
 
+// Control characters plus the Unicode line and paragraph separators, any
+// of which a line-oriented parser may treat as a line break.
+var LINE_BREAK_RE = /[\x00-\x08\x0a-\x1f\x7f\x85\u2028\u2029]/;
+
+var assertSingleLine = function(value, name) {
+  if (LINE_BREAK_RE.test(value))
+    throw new Error(name + ' contains a line break or control character');
+};
+
 // This class is used to tie functionality to an API key, rather than
 // using a global initialization function that forces people to use
 // only one API key per application.
@@ -185,6 +194,13 @@ Mailgun.prototype.sendRaw = function(sender, recipients, rawBody) {
   // function.
   if (typeof(recipients) == 'string')
       recipients = [recipients];
+
+  // The sender and recipients form a line-based envelope ahead of the
+  // MIME body, so a line break in any of them would rewrite it.
+  recipients = recipients.map(String);
+  assertSingleLine(sender, 'sender');
+  for (var i = 0; i < recipients.length; i++)
+    assertSingleLine(recipients[i], 'recipient');
 
   // Mailgun wants its messages formatted in a special way.  Why?
   // Who knows.
